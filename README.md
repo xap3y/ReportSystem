@@ -1,6 +1,6 @@
-# 🛡️ [Report System for Velocity](https://modrinth.com/project/reports)
+# 🛡️ [Report System](https://modrinth.com/project/reports)
 
-A powerful, high-performance reporting solution for Velocity proxy servers, seamlessly integrated with **Discord** and **MariaDB**. This plugin bridges the gap between your Minecraft server and staff team by creating dedicated Discord channels for every report.
+A powerful, high-performance reporting solution for Velocity and BungeeCord proxy servers, seamlessly integrated with **Discord** and **MariaDB**. This plugin bridges the gap between your Minecraft server and staff team by creating dedicated Discord channels for every report.
 
 ---
 
@@ -80,17 +80,29 @@ To enable web-based transcripts for closed reports:
 ```yaml
 prefix: "&7[&cReports&7] &r"
 
+enabled: true
+
 require-permission: false # Permission: reports.report
 
 notify-sound: "entity.experience_orb.pickup"
 notify-sound-source: "MASTER"
 notify-on-join: true
 notify-delay-seconds: 5
-announce-solved: false # Reply to reporter when their report is closed
+announce-solved: true # Reply to reporter when their report is closed
 max-open-reports: 10 # Max open reports per player, set to 0 for unlimited
 reports-per-page: 5 # Number of reports to show per page in the /reports
 protect-staff: true # Prevent players from reporting staff members
 protect-permission: "reports.protect" # Permission to bypass staff protection
+
+# Live website control portal. The API key falls back to discord-bot.transcripts.key when blank.
+# This key is different from transcripts key!!!
+portal:
+    enabled: false
+    debug: false # Logs WebSocket details including the API key; disable after troubleshooting
+    websocket-url: "wss://call.xap3y.eu/ws/mc-reports"
+    user-agent: "ReportSystem/{version}"
+    api-key: "" # Message me on discord for key: xap3y
+    reconnect-seconds: 60
 
 close-comment-required: false # Require a comment when closing a report
 min-close-comment-length: 10 # Minimum length for close comment
@@ -104,30 +116,57 @@ rate-limit: # refillGreedy
     can-bypass: true
     bypass-permission: "reports.bypassratelimit"
 
+# Limit how often one reporter can report the same player.
+same-player-rate-limit:
+    enabled: true
+    max-reports: 1
+    time-seconds: 600 # 10 minutes
+
 discord-bot:
     log-startup: true # Log startup to discord audit log channel
     token: "EXAMPLE_TOKEN"
+    guild-id: 1111111111111111111 # Discord server ID
     channel-id: 1111111111111111111 # Audit log channel
     app-id: 1111111111111111111 # Discord app ID
-    guild-id: 1111111111111111111 # Discord server ID
     category-id: 1111111111111111111 # Category for report channels
+    use-topic: false
+    channel-topic: "topic" # {open} | {closed} | {total}
     activity: "ReportSystem v{version}" # Discord presence
-    channel-template: "report-{reporter}" # Channel name template. Vars: {reporter}, {target}, {id}
+    channel-template: "report-{reporter}" # {reporter}, {target}, {id}
     channel-message: "|| <@&ROLE_ID> ||" # Message to be sent in the report channel
-    suppress_notifications: false # Send with @silent
+    suppress-notifications: false # Send with @silent
+    send-chat-history: true
+    chat-history-messages-per-page: 20
+
+    admin-role-ids:
+        - 1111111111111111111
+        - 2222222222222222222
 
     transcripts:
         enabled: false
         url: "https://call.xap3y.eu/v1/discord/transcript/upload"
         url-get: "https://space.xap3y.eu/mc/report/"
+        url-get-ending: "?ref=test"
         key: "example_key" # Generate here: https://space.xap3y.eu/mc/report/get-key
         media-save-api-key: "example_key" # Same key as above
         file-save: false # Save a local copy of the transcript file
-        save-media: false # Save media files (images,videos,gifs)
+        save-attachments: true # Save all Discord attachments before their CDN links expire
         media-save-api: "https://call.xap3y.eu/v1/image/upload/url"
-        user-agent: "ReportSystem/1.0"
-        media-timeout: 5 # http timeout in seconds for media upload
+        user-agent: "ReportSystem/1.6.0"
+        media-timeout: 10 # HTTP timeout in seconds for attachment upload
         res-json-template: "/message/urlSet/rawUrl" # Json template to extract url from space api, dont change
+
+database:
+    host: "localhost"
+    port: 3306
+    database: "reports_db"
+    username: "reports_user"
+    password: "securepassword"
+    max-pool-size: 10
+    minIdle: 2
+
+    pool-refresh: true # Refresh the connection pool every 30 minutes
+    refresh-interval: 600000 # milliseconds (10 minutes) - how often to refresh current open reports from the database
 ```
         
 </details>
